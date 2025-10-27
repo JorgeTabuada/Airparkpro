@@ -1,0 +1,133 @@
+Cria uma aplicação web/mobile (PWA) para o produto Airpark Pro (parque de estacionamento de aeroporto) com Next.js + TypeScript + Tailwind (UI leve e fresca, tons de azul-escuro do logótipo sem pesar) e Supabase (Auth, DB, Storage) ou equivalente. Localização pt-PT, fuso Europe/Lisbon, moeda EUR. Cumprir RGPD.
+
+Perfis e Acesso
+
+Perfis: admin_empresa, gestor_empresa, utilizador_empresa, cliente_particular.
+
+Login por e-mail + password (com magic link opcional). Recuperação de password.
+
+É obrigatório: foto de perfil do utilizador e foto por viatura (mín. 1), com compressão e upload para Storage.
+
+Páginas (Cliente)
+
+Login/Registo
+
+Dashboard do Cliente (particular/empresa):
+
+Cartões: Reservas ativas, Próximas (este mês), Total a pagar (já com desconto Airpark Pro), Viaturas ligadas.
+
+Se for empresa: seletor de utilizador para filtrar dados.
+
+Perfil & Dados de Cliente
+
+Campos: nome, telefone, e-mail, NIF (contribuinte).
+
+Upload/edição da foto de perfil.
+
+Viaturas (até 10)
+
+Campos: marca, modelo, cor, matrícula, fotos (mín. 1).
+
+Listar/editar/remover. Prevenir >10 viaturas.
+
+Reservas
+
+Lista com tabs: Ativas, Este mês, Histórico.
+
+Colunas: código, viatura, utilizador (se empresa), datas/horas (ida/volta), estado, valor, desconto aplicado.
+
+Resumo do mês: contagem, total bruto, desconto Airpark Pro (20–25%), total a pagar.
+
+Nova Reserva (flow simples)
+
+Pré-preencher com dados do cliente autenticado.
+
+Passos: escolher viatura (ou adicionar nova), escolher data/hora de ida e data/hora de volta.
+
+Pop-up no fim: “Adicionar lavagem?” (checkbox).
+
+Ao confirmar: criar reserva → se o cliente já entregou passa para Ativas, caso contrário fica em Próximas.
+
+Área Interna (Empresa)
+
+Gestão de Utilizadores (Admin Empresa)
+
+Adicionar/remover utilizadores autorizados; definir papéis (gestor / utilizador).
+
+Finanças Rápidas
+
+Pagamentos em falta, Reservas por período, Receber/Pagar, ticket médio, top viaturas/utilizadores.
+
+Relatórios
+
+Filtros por intervalo de datas, utilizador, viatura; exportar CSV.
+
+Integração com Sistema Central (API)
+
+Conectar via API REST “Airpark Central” (coloca endpoints mockáveis):
+
+GET /me/balance → valores a pagar/receber.
+
+GET /me/reservas?from&to&status
+
+POST /reservas (criar)
+
+GET /me/viaturas / POST /viaturas
+
+Tratar erros de rede, estados vazios e placeholders.
+
+Sincronizar descontos Airpark Pro (parametrizável 20–25%).
+
+Regras de Negócio
+
+Airpark Pro aplica desconto 20–25% face a preços base (usar valor configurável por empresa/cliente).
+
+Máx. 10 viaturas por cliente.
+
+Datas: ida < volta; validar timezone Europe/Lisbon.
+
+Mostrar sempre valores com e sem desconto no detalhe da reserva.
+
+Se empresa: dashboard e reservas podem filtrar por utilizador interno.
+
+Modelos (DB)
+
+users: id, nome, email, telefone, nif, foto_url, tipo_perfil (admin_empresa/gestor/utilizador/particular), empresa_id?
+
+empresas: id, nome, nif, desconto_pro_min (20), desconto_pro_max (25)
+
+viaturas: id, user_id, marca, modelo, cor, matricula, fotos[] (urls), ativo
+
+reservas: id, user_id, empresa_id?, viatura_id, data_ida (datetime), data_volta (datetime), lavagem (bool), estado (proxima|ativa|concluida|cancelada), preco_base, desconto_aplicado_pct, preco_final, codigo
+
+pagamentos: id, reserva_id, status (pendente|pago|parcial), valor, metodo, data
+
+UI/UX
+
+Minimalista, rápido, responsivo, PWA.
+
+Tons azul-escuro do logótipo, mas interface leve e fresca (brancos, sombras suaves).
+
+Componentes: cards, listas com skeletons, tabelas com sticky header, filtros claros, CTAs simples.
+
+Acessibilidade básica e feedbacks (toasts) claros.
+
+Segurança
+
+RBAC no frontend e DB (RLS se Supabase).
+
+Validar NIF português, e-mail, telefone.
+
+Logs de auditoria (mínimo para ações críticas).
+
+Entregáveis
+
+App Next.js PWA com rotas:
+
+/login, /dashboard, /perfil, /viaturas, /reservas, /reservas/nova, /admin/utilizadores, /empresa/financas, /empresa/relatorios
+
+Hooks/services para API (/lib/api/*), componentes UI reutilizáveis, form validation (zod/react-hook-form).
+
+Seeds/mocks para desenvolvimento.
+
+Ambiente .env com URLs da API central.
