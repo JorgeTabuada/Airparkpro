@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { isAdminMultipark } from "./middleware";
 import { updatePerfilSchema, insertViaturaSchema, insertReservaSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -310,6 +311,130 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const userId = req.user.claims.sub;
     const viaturas = await storage.getViaturas(userId);
     res.json(viaturas);
+  });
+
+  // ============================================
+  // ADMIN MULTIPARK ROUTES
+  // ============================================
+
+  // Admin Dashboard Stats
+  app.get("/api/admin/stats", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const stats = await storage.getAdminDashboardStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
+  // Admin - Get all users (clientes)
+  app.get("/api/admin/clientes", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const users = await storage.getAllUsers();
+      // Filter out admin_multipark users from the list
+      const clientes = users.filter(u => u.tipoPerfil !== 'admin_multipark');
+      res.json(clientes);
+    } catch (error) {
+      console.error("Error fetching clientes:", error);
+      res.status(500).json({ message: "Failed to fetch clientes" });
+    }
+  });
+
+  // Admin - Get single cliente
+  app.get("/api/admin/clientes/:id", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const user = await storage.getUser(req.params.id);
+      if (!user) {
+        return res.status(404).json({ message: "Cliente not found" });
+      }
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching cliente:", error);
+      res.status(500).json({ message: "Failed to fetch cliente" });
+    }
+  });
+
+  // Admin - Update cliente status
+  app.patch("/api/admin/clientes/:id/status", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const { ativo } = req.body;
+      const user = await storage.updateUserStatus(req.params.id, ativo);
+
+      // Audit log
+      await storage.createAuditLog({
+        userId: req.userProfile.id,
+        acao: ativo ? "activate_user" : "deactivate_user",
+        entidade: "user",
+        entidadeId: req.params.id,
+        detalhes: { ativo },
+      });
+
+      res.json(user);
+    } catch (error) {
+      console.error("Error updating cliente status:", error);
+      res.status(500).json({ message: "Failed to update cliente status" });
+    }
+  });
+
+  // Admin - Get all reservas
+  app.get("/api/admin/reservas", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const reservas = await storage.getAllReservas();
+      res.json(reservas);
+    } catch (error) {
+      console.error("Error fetching admin reservas:", error);
+      res.status(500).json({ message: "Failed to fetch reservas" });
+    }
+  });
+
+  // Admin - Update reserva estado
+  app.patch("/api/admin/reservas/:id/estado", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const { estado } = req.body;
+
+      if (!["proxima", "ativa", "concluida", "cancelada"].includes(estado)) {
+        return res.status(400).json({ message: "Estado inválido" });
+      }
+
+      const reserva = await storage.updateReservaEstado(req.params.id, estado);
+
+      // Audit log
+      await storage.createAuditLog({
+        userId: req.userProfile.id,
+        acao: "update_reserva_estado",
+        entidade: "reserva",
+        entidadeId: req.params.id,
+        detalhes: { novoEstado: estado },
+      });
+
+      res.json(reserva);
+    } catch (error) {
+      console.error("Error updating reserva estado:", error);
+      res.status(500).json({ message: "Failed to update reserva estado" });
+    }
+  });
+
+  // Admin - Get all empresas
+  app.get("/api/admin/empresas", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const empresas = await storage.getAllEmpresas();
+      res.json(empresas);
+    } catch (error) {
+      console.error("Error fetching empresas:", error);
+      res.status(500).json({ message: "Failed to fetch empresas" });
+    }
+  });
+
+  // Admin - Get all viaturas
+  app.get("/api/admin/viaturas", isAuthenticated, isAdminMultipark, async (req: any, res) => {
+    try {
+      const viaturas = await storage.getAllViaturas();
+      res.json(viaturas);
+    } catch (error) {
+      console.error("Error fetching admin viaturas:", error);
+      res.status(500).json({ message: "Failed to fetch viaturas" });
+    }
   });
 
   const httpServer = createServer(app);

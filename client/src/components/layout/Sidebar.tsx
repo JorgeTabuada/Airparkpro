@@ -9,9 +9,11 @@ import {
   DollarSign,
   FileText,
   LogOut,
-  Plane,
+  Shield,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Logo } from "./Logo";
 
 const menuItems = {
   cliente: [
@@ -20,10 +22,16 @@ const menuItems = {
     { path: "/viaturas", icon: Car, label: "Viaturas" },
     { path: "/reservas", icon: Calendar, label: "Reservas" },
   ],
-  admin: [
+  adminEmpresa: [
     { path: "/admin/utilizadores", icon: Users, label: "Utilizadores" },
     { path: "/empresa/financas", icon: DollarSign, label: "Finanças" },
     { path: "/empresa/relatorios", icon: FileText, label: "Relatórios" },
+  ],
+  adminMultipark: [
+    { path: "/admin", icon: Shield, label: "Dashboard Admin" },
+    { path: "/admin/clientes", icon: Users, label: "Clientes" },
+    { path: "/admin/reservas-admin", icon: Calendar, label: "Reservas" },
+    { path: "/admin/empresas", icon: Building2, label: "Empresas" },
   ],
 };
 
@@ -31,32 +39,23 @@ export function Sidebar() {
   const [location] = useLocation();
   const { user } = useAuth();
 
-  const isAdmin =
+  const isAdminEmpresa =
     user?.tipoPerfil === "admin_empresa" ||
     user?.tipoPerfil === "gestor_empresa";
 
+  const isAdminMultipark = user?.tipoPerfil === "admin_multipark";
+
   const allMenuItems = [
-    ...menuItems.cliente,
-    ...(isAdmin ? menuItems.admin : []),
+    ...(isAdminMultipark ? [] : menuItems.cliente),
+    ...(isAdminEmpresa ? menuItems.adminEmpresa : []),
+    ...(isAdminMultipark ? menuItems.adminMultipark : []),
   ];
 
   return (
     <div className="fixed left-0 top-0 h-full w-64 border-r bg-sidebar border-sidebar-border flex flex-col">
       {/* Logo */}
       <div className="p-6 border-b border-sidebar-border">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-            <Plane className="w-6 h-6 text-primary-foreground" />
-          </div>
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-sidebar-foreground">
-              Airpark Pro
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Gestão de Estacionamento
-            </p>
-          </div>
-        </div>
+        <Logo size="md" showText={true} />
       </div>
 
       {/* Navigation */}

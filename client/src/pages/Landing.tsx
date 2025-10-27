@@ -1,6 +1,7 @@
 import { Plane, Shield, Clock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Logo } from "@/components/layout/Logo";
 
 export default function Landing() {
   return (
@@ -13,9 +14,7 @@ export default function Landing() {
           <div className="text-center">
             {/* Logo */}
             <div className="flex justify-center mb-8">
-              <div className="w-20 h-20 rounded-2xl bg-primary flex items-center justify-center shadow-lg">
-                <Plane className="w-12 h-12 text-primary-foreground" />
-              </div>
+              <Logo size="lg" showText={false} />
             </div>
 
             {/* Headline */}

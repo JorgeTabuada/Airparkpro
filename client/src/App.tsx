@@ -16,6 +16,9 @@ import NovaReserva from "@/pages/NovaReserva";
 import AdminUtilizadores from "@/pages/AdminUtilizadores";
 import EmpresaFinancas from "@/pages/EmpresaFinancas";
 import EmpresaRelatorios from "@/pages/EmpresaRelatorios";
+import AdminDashboard from "@/pages/AdminDashboard";
+import AdminClientes from "@/pages/AdminClientes";
+import AdminReservas from "@/pages/AdminReservas";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -44,6 +47,9 @@ function Router() {
           <Route path="/admin/utilizadores" component={AdminUtilizadores} />
           <Route path="/empresa/financas" component={EmpresaFinancas} />
           <Route path="/empresa/relatorios" component={EmpresaRelatorios} />
+          <Route path="/admin" component={AdminDashboard} />
+          <Route path="/admin/clientes" component={AdminClientes} />
+          <Route path="/admin/reservas-admin" component={AdminReservas} />
           <Route component={NotFound} />
         </Switch>
       </AppLayout>

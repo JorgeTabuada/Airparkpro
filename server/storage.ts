@@ -56,6 +56,15 @@ export interface IStorage {
 
   // Audit log operations
   createAuditLog(log: InsertAuditLog): Promise<void>;
+
+  // Admin operations
+  getAllUsers(): Promise<User[]>;
+  getAllReservas(): Promise<Reserva[]>;
+  getAllEmpresas(): Promise<Empresa[]>;
+  getAllViaturas(): Promise<Viatura[]>;
+  getAdminDashboardStats(): Promise<any>;
+  updateUserStatus(id: string, ativo: boolean): Promise<User>;
+  updateReservaEstado(id: string, estado: string): Promise<Reserva>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -273,6 +282,112 @@ export class DatabaseStorage implements IStorage {
   // Audit log operations
   async createAuditLog(logData: InsertAuditLog): Promise<void> {
     await db.insert(auditLog).values(logData);
+  }
+
+  // Admin operations
+  async getAllUsers(): Promise<User[]> {
+    return await db
+      .select()
+      .from(users)
+      .orderBy(desc(users.createdAt));
+  }
+
+  async getAllReservas(): Promise<Reserva[]> {
+    return await db
+      .select()
+      .from(reservas)
+      .orderBy(desc(reservas.createdAt));
+  }
+
+  async getAllEmpresas(): Promise<Empresa[]> {
+    return await db
+      .select()
+      .from(empresas)
+      .where(eq(empresas.ativo, true))
+      .orderBy(desc(empresas.createdAt));
+  }
+
+  async getAllViaturas(): Promise<Viatura[]> {
+    return await db
+      .select()
+      .from(viaturas)
+      .where(eq(viaturas.ativo, true))
+      .orderBy(desc(viaturas.createdAt));
+  }
+
+  async getAdminDashboardStats(): Promise<any> {
+    const allUsers = await this.getAllUsers();
+    const allReservas = await this.getAllReservas();
+    const allEmpresas = await this.getAllEmpresas();
+    const allViaturas = await this.getAllViaturas();
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    // Filtros
+    const clientesAtivos = allUsers.filter(u => u.ativo && u.tipoPerfil !== 'admin_multipark');
+    const reservasAtivas = allReservas.filter(r => r.estado === 'ativa');
+    const reservasProximas = allReservas.filter(r => r.estado === 'proxima');
+    const reservasHoje = allReservas.filter(r => {
+      const dataIda = new Date(r.dataIda);
+      return dataIda >= todayStart && dataIda < new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+    });
+
+    // Receita
+    const receitaTotal = allReservas
+      .filter(r => r.estado === 'concluida' || r.estado === 'ativa')
+      .reduce((sum, r) => sum + parseFloat(r.precoFinal), 0);
+
+    const receitaHoje = reservasHoje
+      .reduce((sum, r) => sum + parseFloat(r.precoFinal), 0);
+
+    // Pagamentos pendentes
+    const pagamentosPendentes = await db
+      .select()
+      .from(pagamentos)
+      .where(eq(pagamentos.status, 'pendente'));
+
+    const totalPendente = pagamentosPendentes.reduce(
+      (sum, p) => sum + parseFloat(p.valor),
+      0
+    );
+
+    // Taxa de lavagem
+    const reservasComLavagem = allReservas.filter(r => r.lavagem).length;
+    const taxaLavagem = allReservas.length > 0
+      ? ((reservasComLavagem / allReservas.length) * 100).toFixed(1)
+      : '0.0';
+
+    return {
+      clientesAtivos: clientesAtivos.length,
+      empresasAtivas: allEmpresas.length,
+      viaturasTotal: allViaturas.length,
+      reservasAtivas: reservasAtivas.length,
+      reservasProximas: reservasProximas.length,
+      reservasHoje: reservasHoje.length,
+      receitaTotal: receitaTotal.toFixed(2),
+      receitaHoje: receitaHoje.toFixed(2),
+      pagamentosPendentes: pagamentosPendentes.length,
+      totalPendente: totalPendente.toFixed(2),
+      taxaLavagem,
+    };
+  }
+
+  async updateUserStatus(id: string, ativo: boolean): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ativo, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateReservaEstado(id: string, estado: string): Promise<Reserva> {
+    const [reserva] = await db
+      .update(reservas)
+      .set({ estado: estado as any, updatedAt: new Date() })
+      .where(eq(reservas.id, id))
+      .returning();
+    return reserva;
   }
 }
 

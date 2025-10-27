@@ -21,6 +21,7 @@ export const perfilEnum = pgEnum("perfil_type", [
   "utilizador_empresa",
   "gestor_empresa",
   "admin_empresa",
+  "admin_multipark",
 ]);
 
 export const reservaStatusEnum = pgEnum("reserva_status", [
